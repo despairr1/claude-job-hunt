@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Tracker</title>
+<style>
+:root { color-scheme: light dark;
+  --bg:#f4f6f8; --panel:#fff; --col:#eaeef2; --text:#1f2328; --muted:#59636e; --line:#d1d9e0; --accent:#0969da;
+  --s-progress:#9a6700; --s-applied:#0969da; --s-interview:#8250df; --s-offer:#1a7f37; --s-closed:#6e7781; --s-reject:#cf222e; --warn:#bc4c00; }
+@media (prefers-color-scheme: dark) { :root {
+  --bg:#0d1117; --panel:#161b22; --col:#11161d; --text:#e6edf3; --muted:#9198a1; --line:#30363d; --accent:#4493f8;
+  --s-progress:#d29922; --s-applied:#4493f8; --s-interview:#ab7df8; --s-offer:#3fb950; --s-closed:#8b949e; --s-reject:#f85149; --warn:#f0883e; } }
+* { box-sizing:border-box }
+body { margin:0; font:14px/1.45 "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--text) }
+button, input, select, textarea { font:inherit; color:inherit }
+button { cursor:pointer }
+a { color:var(--accent) }
+header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:16px 20px 8px }
+h1 { font-size:22px; margin:0 12px 0 0 }
+.chips-top { display:flex; gap:8px; flex-wrap:wrap }
+.kpi { background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:4px 12px; color:var(--muted) }
+.kpi b { color:var(--text) } .kpi.warn { border-color:var(--warn); color:var(--warn) } .kpi.warn b { color:var(--warn) }
+button.kpi.on { outline:2px solid var(--warn) }
+.spacer { flex:1 }
+#q { min-width:240px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel) }
+.btn { border:1px solid var(--line); background:var(--panel); border-radius:8px; padding:7px 12px }
+.btn:hover { border-color:var(--accent) }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:#fff }
+.btn.small { padding:3px 9px; font-size:13px }
+nav { display:flex; gap:4px; padding:0 20px; border-bottom:1px solid var(--line) }
+nav button { border:0; background:none; padding:10px 14px; border-bottom:2px solid transparent; color:var(--muted) }
+nav button.on { color:var(--text); border-bottom-color:var(--accent); font-weight:600 }
+main { padding:16px 20px 40px }
+.board { display:grid; grid-template-columns:repeat(5, minmax(200px, 1fr)); gap:12px; align-items:start; overflow-x:auto }
+.col { background:var(--col); border:1px solid var(--line); border-radius:10px; padding:8px; min-height:200px }
+.col.over { outline:2px dashed var(--accent) }
+.col h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; margin:4px 6px 10px; display:flex; justify-content:space-between; color:var(--muted) }
+.col h2 i { font-style:normal; width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:6px }
+.card { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--c, var(--line)); border-radius:8px; padding:10px; margin-bottom:8px; cursor:pointer }
+.card:hover, .card:focus-visible { border-color:var(--accent); outline:none }
+.card.dragging { opacity:.4 }
+.co { font-weight:650 } .role { color:var(--muted); font-size:13px }
+.tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px }
+.tag { font-size:12px; border-radius:999px; padding:1px 8px; border:1px solid var(--line); color:var(--muted) }
+.tag.warn { border-color:var(--warn); color:var(--warn) } .tag.next { border-color:var(--s-interview); color:var(--s-interview) }
+.empty { color:var(--muted); font-size:13px; text-align:center; padding:16px 4px }
+/* drawer */
+#shade { position:fixed; inset:0; background:#0006; display:none }
+#drawer { position:fixed; top:0; right:0; height:100%; width:min(640px, 100%); background:var(--panel); border-left:1px solid var(--line);
+  transform:translateX(100%); transition:transform .18s; overflow-y:auto; padding:20px 22px 40px; box-shadow:-8px 0 24px #0003 }
+body.drawer-open #drawer { transform:none } body.drawer-open #shade, body.modal-open #shade { display:block }
+#drawer h2 { margin:0; font-size:21px } #drawer .sub { color:var(--muted); margin-bottom:12px }
+.x { position:absolute; top:14px; right:16px; border:0; background:none; font-size:22px; color:var(--muted) }
+section { border-top:1px solid var(--line); padding:12px 0 }
+section h3 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 8px }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+label { font-size:13px; color:var(--muted) }
+input[type=text], input[type=date], input[type=url], select, textarea { border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:var(--bg) }
+textarea { width:100%; min-height:60px; resize:vertical }
+.raw { font-size:12px; color:var(--muted); margin-top:4px }
+details { border:1px solid var(--line); border-radius:8px; margin-bottom:8px }
+summary { cursor:pointer; padding:8px 10px; font-weight:600; display:flex; justify-content:space-between; align-items:center }
+pre { white-space:pre-wrap; margin:0; padding:10px 12px; font:12.5px/1.5 Consolas, monospace; max-height:420px; overflow:auto; border-top:1px solid var(--line) }
+.timeline { list-style:none; padding:0; margin:0 0 10px }
+.timeline li { padding:6px 0 6px 14px; border-left:2px solid var(--line); margin-left:4px; position:relative }
+.timeline li::before { content:""; position:absolute; left:-5px; top:12px; width:8px; height:8px; border-radius:50%; background:var(--accent) }
+.timeline small { color:var(--muted); display:block }
+/* leads */
+.leadbar { display:flex; gap:16px; align-items:center; margin-bottom:12px; flex-wrap:wrap }
+table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden }
+th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle }
+th { font-size:12px; text-transform:uppercase; color:var(--muted); letter-spacing:.04em }
+tr.dim td { opacity:.55 }
+.score { display:inline-block; min-width:30px; text-align:center; border-radius:6px; padding:2px 6px; font-weight:700; color:#fff; background:var(--s-closed) }
+.score.hi { background:var(--s-offer) } .score.mid { background:var(--s-applied) } .score.lo { background:var(--s-progress) }
+/* modal + toast + banner */
+#modal { position:fixed; top:10vh; left:50%; transform:translateX(-50%); width:min(480px, 94vw); background:var(--panel); border:1px solid var(--line);
+  border-radius:12px; padding:20px; display:none; box-shadow:0 12px 40px #0005 }
+body.modal-open #modal { display:block }
+#modal form { display:grid; gap:10px } #modal input, #modal select, #modal textarea { width:100% }
+#toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:8px 16px; border-radius:8px; display:none }
+#toast.err { background:var(--s-reject); color:#fff }
+#banner { display:none; background:var(--s-reject); color:#fff; padding:10px 20px }
+@media (max-width:900px) { .board { grid-template-columns:repeat(5, 240px) } }
+</style>
+</head>
+<body>
+<div id="banner" role="alert"></div>
+<header>
+  <h1>Job Tracker</h1>
+  <div class="chips-top" id="kpis"></div>
+  <div class="spacer"></div>
+  <input id="q" type="search" placeholder="Search companies, roles, notes..." aria-label="Search">
+  <button class="btn primary" id="addBtn">+ Add application</button>
+</header>
+<nav>
+  <button data-view="board" class="on">Board</button>
+  <button data-view="leads">Leads <span id="leadCount"></span></button>
+  <button data-view="creds">Courses &amp; certs <span id="credCount"></span></button>
+</nav>
+<main id="main"></main>
+<div id="shade"></div>
+<aside id="drawer" aria-label="Application details"></aside>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <h2 id="addTitle" style="margin:0 0 12px;font-size:19px">Add an application</h2>
+  <form id="addForm">
+    <label>Company <input name="company" type="text" required></label>
+    <label>Role <input name="role" type="text" required></label>
+    <label>Posting link <input name="link" type="url" placeholder="https://"></label>
+    <label>Status <select name="status" id="addStatus"></select></label>
+    <label>Notes <textarea name="notes"></textarea></label>
+    <div class="row"><button class="btn primary" type="submit">Add</button><button class="btn" type="button" id="addCancel">Cancel</button></div>
+  </form>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const COLUMNS = [
+  { name: "In progress", label: "In progress", color: "var(--s-progress)" },
+  { name: "Applied", label: "Applied", color: "var(--s-applied)" },
+  { name: "Interviewing", label: "Interviewing", color: "var(--s-interview)" },
+  { name: "Offer", label: "Offer", color: "var(--s-offer)" },
+  { name: "Closed", label: null, color: "var(--s-closed)" },
+];
+const STATUS_COLOR = { "In progress": "var(--s-progress)", Applied: "var(--s-applied)", Interviewing: "var(--s-interview)",
+  Offer: "var(--s-offer)", Rejected: "var(--s-reject)", Withdrawn: "var(--s-closed)", "No response": "var(--s-closed)", Skipped: "var(--s-closed)" };
+let D = null, view = "board", openId = null, followOnly = false, showAllLeads = false, showSkipped = false;
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : null;
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({ error: "Unexpected response" }));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg, err) {
+  const t = $("#toast"); t.textContent = msg; t.className = err ? "err" : ""; t.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", err ? 6000 : 2200);
+}
+async function act(path, body, ok) {
+  try { await api(path, body); if (ok) toast(ok); await load(); if (openId) renderDrawer(); }
+  catch (e) { toast(e.message, true); }
+}
+
+// ---------- dates ----------
+const day = s => new Date((s || "").slice(0, 10) + "T00:00:00");
+const daysSince = s => Math.round((day(D.today) - day(s)) / 864e5);
+const fmt = s => day(s).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+function lastActivity(a) {
+  const ev = (a.extra.events || []).map(e => e.at.slice(0, 10));
+  return [a.date, ...ev].filter(Boolean).sort().pop();
+}
+function followDue(a) {
+  if (a.status !== "Applied" || !/^\d{4}-\d{2}-\d{2}/.test(a.date)) return false;
+  if (a.extra.next_date && a.extra.next_date >= D.today) return false;
+  return daysSince(lastActivity(a)) >= 7;
+}
+const column = a => D.statuses.find(s => s.label === a.status)?.column || "In progress";
+const matches = (obj, keys) => { const q = $("#q").value.trim().toLowerCase(); return !q || keys.some(k => String(obj[k] ?? "").toLowerCase().includes(q)); };
+
+// ---------- render ----------
+function render() {
+  renderKpis();
+  $("#leadCount").textContent = `(${D.leads.filter(l => !l.applied && !l.dismissed && l.score !== null).length})`;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  $("#credCount").textContent = D.creds.length ? `(${D.creds.filter(c => c.status === "Earned").length}/${D.creds.length})` : "";
+  ({ board: renderBoard, leads: renderLeads, creds: renderCreds })[view]();
+  if (openId && !$("#drawer").contains(document.activeElement)) renderDrawer();
+}
+function renderKpis() {
+  const sent = D.apps.filter(a => !["In progress", "Skipped"].includes(a.status));
+  const heard = sent.filter(a => ["Interviewing", "Offer", "Rejected"].includes(a.status)).length;
+  const active = D.apps.filter(a => ["Applied", "Interviewing", "Offer"].includes(a.status)).length;
+  const week = sent.filter(a => /^\d{4}/.test(a.date) && daysSince(a.date) < 7).length;
+  const due = D.apps.filter(followDue).length;
+  $("#kpis").innerHTML =
+    `<span class="kpi"><b>${sent.length}</b> sent</span><span class="kpi"><b>${active}</b> active</span>` +
+    `<span class="kpi"><b>${week}</b> this week</span>` +
+    `<span class="kpi"><b>${sent.length ? Math.round(100 * heard / sent.length) : 0}%</b> heard back</span>` +
+    (due ? `<button class="kpi warn ${followOnly ? "on" : ""}" id="dueBtn" title="Show only applications to follow up on"><b>${due}</b> follow-up${due > 1 ? "s" : ""} due</button>` : "");
+  $("#dueBtn")?.addEventListener("click", () => { followOnly = !followOnly; render(); });
+}
+function card(a) {
+  const tags = [];
+  if (/^\d{4}/.test(a.date)) tags.push(`<span class="tag" title="Logged ${esc(a.date)}">${daysSince(a.date)}d ago</span>`);
+  if (followDue(a)) tags.push(`<span class="tag warn">Follow up</span>`);
+  if (a.extra.next_date) tags.push(`<span class="tag next">${esc(fmt(a.extra.next_date))}${a.extra.next_step ? " · " + esc(a.extra.next_step) : ""}</span>`);
+  if (column(a) === "Closed") tags.push(`<span class="tag" style="color:${STATUS_COLOR[a.status]};border-color:${STATUS_COLOR[a.status]}">${esc(a.status)}</span>`);
+  if (a.docs.length) tags.push(`<span class="tag">${a.docs.length} doc${a.docs.length > 1 ? "s" : ""}</span>`);
+  return `<article class="card" tabindex="0" draggable="true" data-id="${esc(a.id)}" style="--c:${STATUS_COLOR[a.status]}"
+    aria-label="${esc(a.company)}, ${esc(a.role)}, ${esc(a.status)}"><div class="co">${esc(a.company)}</div>
+    <div class="role">${esc(a.role)}</div><div class="tags">${tags.join("")}</div></article>`;
+}
+function renderBoard() {
+  const apps = D.apps.filter(a => matches(a, ["company", "role", "notes", "status_raw"]) && (!followOnly || followDue(a)))
+    .sort((x, y) => (y.date || "").localeCompare(x.date || ""));
+  $("#main").innerHTML = `<div class="board">${COLUMNS.map(c => {
+    const list = apps.filter(a => column(a) === c.name);
+    return `<div class="col" data-col="${c.name}"><h2><span><i style="background:${c.color}"></i>${c.name}</span><span>${list.length}</span></h2>
+      ${list.map(card).join("") || `<div class="empty">${c.name === "Closed" ? "Rejected, withdrawn, skipped" : "Drop a card here"}</div>`}</div>`;
+  }).join("")}</div>`;
+  document.querySelectorAll(".card").forEach(el => {
+    el.addEventListener("click", () => openDrawer(el.dataset.id));
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(el.dataset.id); } });
+    el.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", el.dataset.id); el.classList.add("dragging"); });
+    el.addEventListener("dragend", () => el.classList.remove("dragging"));
+  });
+  document.querySelectorAll(".col").forEach(col => {
+    col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("over"); });
+    col.addEventListener("dragleave", () => col.classList.remove("over"));
+    col.addEventListener("drop", e => {
+      e.preventDefault(); col.classList.remove("over");
+      const id = e.dataTransfer.getData("text/plain"), a = D.apps.find(x => x.id === id);
+      if (!a || column(a) === col.dataset.col) return;
+      const target = COLUMNS.find(c => c.name === col.dataset.col);
+      if (target.label) act("/api/status", { id, status: target.label }, `${a.company}: ${target.label}`);
+      else { openDrawer(id); setTimeout(() => $("#statusSel")?.focus(), 50); toast("Pick why it closed"); }
+    });
+  });
+}
+function renderLeads() {
+  const leads = D.leads.filter(l => matches(l, ["company", "title", "score_raw"]))
+    .filter(l => showAllLeads || (!l.dismissed && !l.applied && l.score !== null))
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.date.localeCompare(a.date));
+  $("#main").innerHTML = `<div class="leadbar"><label><input type="checkbox" id="allLeads" ${showAllLeads ? "checked" : ""}>
+      Show applied, dismissed and filtered-out jobs</label>
+      <span style="color:var(--muted)">Copy /apply and paste it to Claude to apply.</span></div>
+    ${leads.length ? `<table><thead><tr><th>Score</th><th>Job</th><th>Company</th><th>Shown</th><th></th></tr></thead><tbody>
+    ${leads.map(l => {
+      const cls = l.score === null ? "" : l.score >= 7 ? "hi" : l.score >= 5 ? "mid" : "lo";
+      const url = safeUrl(l.link);
+      const state = l.applied ? `<span class="tag">In tracker</span>` : l.dismissed ? `<span class="tag">Dismissed</span>` : "";
+      return `<tr class="${l.applied || l.dismissed || l.score === null ? "dim" : ""}">
+        <td><span class="score ${cls}" title="${esc(l.score_raw)}">${l.score ?? "–"}</span></td>
+        <td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(l.title)}</a>` : esc(l.title)}
+          ${l.score === null ? `<div class="raw">${esc(l.score_raw)}</div>` : ""}</td>
+        <td>${esc(l.company)}</td><td>${esc(l.date)}</td>
+        <td><div class="row">${state}${url && !l.applied ? `<button class="btn small" data-copy="${esc("/apply " + url)}">Copy /apply</button>` : ""}
+          ${l.applied ? "" : `<button class="btn small" data-lead="${esc(l.key)}" data-dismiss="${l.dismissed ? 0 : 1}">${l.dismissed ? "Restore" : "Dismiss"}</button>`}</div></td></tr>`;
+    }).join("")}</tbody></table>` : `<div class="empty">No open leads. Ask Claude to run /findjobs.</div>`}`;
+  $("#allLeads").addEventListener("change", e => { showAllLeads = e.target.checked; renderLeads(); });
+  bindCopy($("#main"));
+  document.querySelectorAll("[data-lead]").forEach(b => b.addEventListener("click", () =>
+    act("/api/lead", { key: b.dataset.lead, dismissed: b.dataset.dismiss === "1" }, b.dataset.dismiss === "1" ? "Dismissed" : "Restored")));
+}
+function renderCreds() {
+  const creds = D.creds.filter(c => matches(c, ["name", "provider", "helps", "gaps", "status"]))
+    .filter(c => showSkipped || c.status !== "Skip");
+  const cls = n => n >= 8 ? "hi" : n >= 4 ? "mid" : "lo";
+  const firstRun = new Set(D.creds.map(c => c.first_seen)).size <= 1;  // don't flag the whole first list as New
+  const tags = c => [
+    !firstRun && c.first_seen && daysSince(c.first_seen) < 14 ? `<span class="tag next">New</span>` : "",
+    c.updated && daysSince(c.updated) < 14 ? `<span class="tag warn" title="${esc(Object.entries(c.previous || {})
+      .map(([k, v]) => `${k} was: ${v}`).join("; "))}">Updated ${esc(fmt(c.updated))}</span>` : "",
+    c.current ? "" : `<span class="tag" title="Kept from an earlier search">Not in latest search</span>`].join("");
+  $("#main").innerHTML = `<div class="leadbar"><label><input type="checkbox" id="allCreds" ${showSkipped ? "checked" : ""}>
+      Show skipped</label>
+      <span style="color:var(--muted)">Ranked by how many of your target jobs list the gap. Every course ever found stays here; /findcreds refreshes it.</span></div>
+    ${creds.length ? `<table><thead><tr><th>Jobs</th><th>Credential</th><th>Cost</th><th>Time</th><th>Closes gaps</th><th>Status</th></tr></thead><tbody>
+    ${creds.map(c => {
+      const url = safeUrl(c.link), n = parseInt(c.jobs, 10);
+      return `<tr class="${["Earned", "Skip"].includes(c.status) || !c.current ? "dim" : ""}">
+        <td><span class="score ${isNaN(n) ? "" : cls(n)}" title="${esc(c.helps)}">${isNaN(n) ? "–" : n}</span></td>
+        <td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(c.name)}</a>` : esc(c.name)}
+          <div class="raw">${esc(c.provider)} · ${esc(c.value)}</div><div class="tags">${tags(c)}</div></td>
+        <td>${esc(c.cost)}</td><td>${esc(c.time)}</td>
+        <td>${esc(c.gaps)}<div class="raw">${esc(c.helps)}</div></td>
+        <td><select data-cred="${esc(c.name)}" aria-label="Status for ${esc(c.name)}">
+          ${D.cred_statuses.map(s => `<option ${s === c.status ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></td></tr>`;
+    }).join("")}</tbody></table>` : `<div class="empty">No courses or certs yet. Ask Claude to run /findcreds.</div>`}`;
+  $("#allCreds").addEventListener("change", e => { showSkipped = e.target.checked; renderCreds(); });
+  document.querySelectorAll("[data-cred]").forEach(s => s.addEventListener("change", () =>
+    act("/api/cred", { name: s.dataset.cred, status: s.value }, `${s.value}`)));
+}
+function bindCopy(root) {
+  root.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async e => {
+    e.preventDefault(); e.stopPropagation();
+    try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copied"); } catch { toast("Couldn't copy", true); }
+  }));
+}
+
+// ---------- drawer ----------
+function openDrawer(id) { openId = id; renderDrawer(); document.body.classList.add("drawer-open"); $("#drawer").focus?.(); }
+function closeDrawer() { openId = null; document.body.classList.remove("drawer-open"); }
+function renderDrawer() {
+  const a = D.apps.find(x => x.id === openId);
+  if (!a) return closeDrawer();
+  const x = a.extra, url = safeUrl(a.link);
+  const events = [...(x.events || [])].reverse();
+  $("#drawer").innerHTML = `<button class="x" aria-label="Close" id="closeDrawer">×</button>
+    <h2>${esc(a.company)}</h2><div class="sub">${esc(a.role)}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">Open posting ↗</a>` : ""}</div>
+    <section><h3>Status</h3><div class="row">
+      <select id="statusSel" aria-label="Status">${D.statuses.map(s => `<option ${s.label === a.status ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>
+      <span class="tag">${/^\d{4}/.test(a.date) ? `Applied ${esc(fmt(a.date))} · ${daysSince(a.date)} days ago` : esc(a.date)}</span>
+      ${followDue(a) ? `<span class="tag warn">No activity for ${daysSince(lastActivity(a))} days: follow up?</span>` : ""}</div>
+      <div class="raw">From applications.md: ${esc(a.status_raw)}</div></section>
+    <section><h3>Next step</h3><div class="row">
+      <input type="date" id="nextDate" value="${esc(x.next_date || "")}" aria-label="Next step date">
+      <input type="text" id="nextStep" value="${esc(x.next_step || "")}" placeholder="e.g. Phone screen with recruiter" style="flex:1" aria-label="Next step">
+      </div><div class="row" style="margin-top:8px">
+      <input type="text" id="contact" value="${esc(x.contact || "")}" placeholder="Contact (name, email)" style="flex:1" aria-label="Contact">
+      <button class="btn" id="saveNext">Save</button></div></section>
+    ${a.notes && a.notes !== "-" ? `<section><h3>Notes</h3>${esc(a.notes)}</section>` : ""}
+    <section><h3>What you sent</h3>
+      ${a.files.length || a.folder ? `<div class="row" style="margin-bottom:10px">${a.files.map(f =>
+        `<button class="btn small" data-open="${esc(f.path)}">Open ${esc(f.name)}</button>`).join("")}
+        ${a.folder ? `<button class="btn small" data-open="${esc(a.folder)}">Open folder</button>` : ""}</div>` : ""}
+      ${a.docs.map(d => `<details><summary>${esc(d.title)}<span class="row">
+        <button class="btn small" data-copy="${esc(d.text)}">Copy</button></span></summary><pre>${esc(d.text)}</pre></details>`).join("")
+        || `<div class="raw">No files saved for this one.</div>`}</section>
+    <section><h3>Timeline</h3><ul class="timeline">
+      ${events.map(e => `<li>${esc(e.text)}<small>${esc(e.at.replace("T", " "))}</small></li>`).join("")}
+      ${/^\d{4}/.test(a.date) ? `<li>Logged in applications.md<small>${esc(a.date)}</small></li>` : ""}</ul>
+      <textarea id="noteText" placeholder="Add a note: who you talked to, what's next..." aria-label="New note"></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn primary" id="addNote">Add note</button></div></section>`;
+  $("#closeDrawer").onclick = closeDrawer;
+  $("#statusSel").onchange = e => act("/api/status", { id: a.id, status: e.target.value }, `Status: ${e.target.value}`);
+  $("#saveNext").onclick = () => act("/api/extra", { id: a.id, next_date: $("#nextDate").value, next_step: $("#nextStep").value, contact: $("#contact").value }, "Saved");
+  $("#addNote").onclick = () => act("/api/note", { id: a.id, text: $("#noteText").value }, "Note added");
+  $("#drawer").querySelectorAll("[data-open]").forEach(b => b.onclick = () => act("/api/open", { path: b.dataset.open }, "Opening..."));
+  bindCopy($("#drawer"));
+}
+
+// ---------- add modal ----------
+function openModal() {
+  $("#addStatus").innerHTML = D.statuses.map(s => `<option ${s.label === "Applied" ? "selected" : ""}>${esc(s.label)}</option>`).join("");
+  document.body.classList.add("modal-open"); $("#addForm").reset(); $("#addForm [name=company]").focus();
+}
+const closeModal = () => document.body.classList.remove("modal-open");
+$("#addBtn").onclick = openModal;
+$("#addCancel").onclick = closeModal;
+$("#addForm").onsubmit = async e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  try { await api("/api/add", f); closeModal(); toast("Added"); await load(); } catch (err) { toast(err.message, true); }
+};
+
+// ---------- wiring ----------
+$("#shade").onclick = () => { closeDrawer(); closeModal(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); closeModal(); } });
+$("#q").addEventListener("input", render);
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { view = b.dataset.view; render(); });
+
+async function load() {
+  try {
+    D = await api("/api/data"); D.creds ??= []; D.cred_statuses ??= [];  // an older tracker process may still be running
+    $("#banner").style.display = "none";
+    render();
+  } catch (e) {
+    $("#banner").textContent = "The tracker app isn't running (it closes after 20 idle minutes). Double-click the Job Tracker shortcut to reopen it.";
+    $("#banner").style.display = "block";
+  }
+}
+setInterval(() => { if (!document.hidden) load(); }, 30000); // picks up changes Claude makes to applications.md
+window.addEventListener("focus", load);
+load();
+</script>
+</body>
+</html>

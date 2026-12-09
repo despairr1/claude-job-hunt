@@ -1,0 +1,5 @@
+tracker-data.json
+tracker.log
+__pycache__/
+*.docx
+*.pdf
