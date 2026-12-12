@@ -3,6 +3,8 @@
 A job-search kit for [Claude Code](https://claude.com/claude-code): three skills that find jobs, tailor a resume
 and cover letter for each one and fill in the application, plus a small local tracker app.
 
+**[Try the tracker demo](https://despairr1.github.io/claude-job-hunt/)** (made-up sample data; nothing is saved).
+
 Claude does the searching, writing and form-filling. **You** submit: `/apply` stops on the final review page
 and only clicks Submit if you say yes for that specific job.
 
@@ -60,6 +62,7 @@ python ~/job-hunt/tracker.py
 `python ~/job-hunt/tracker.py` opens it in your browser (`--no-open` to just start it). It listens on
 127.0.0.1 only, requires a per-run token for every change, and stops after 20 idle minutes.
 Run `python tracker.py --selftest` and `uv run md2docx.py --selftest` to check both tools.
+`python tools/make_demo.py` rebuilds the public demo in `docs/` after UI changes.
 
 ## License
 
