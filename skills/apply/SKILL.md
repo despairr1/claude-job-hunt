@@ -65,5 +65,5 @@ Working folder: `~/job-hunt/` (profile.md, master-resume.md, applications.md, md
 9. **After the user answers.** They submit themselves, or say yes and you click Submit once and confirm the
    confirmation page appeared. Set status `applied` (or `skipped` / `blocked: <why>`).
 
-If Claude in Chrome is not connected, use another browser tool for reading and filling, and tell the user they'll
+If Claude in Chrome is not connected, say `/jobsetup` can connect it, and meanwhile use another browser tool for reading and filling, and tell the user they'll
 need to attach the two .docx files themselves at the upload step (give them the full paths).

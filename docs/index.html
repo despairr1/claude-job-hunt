@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Job Tracker</title>
+<meta name="claude:search" content="A job application tracker: a kanban board of applications by stage (in progress, applied, interviewing, offer, closed), a list of job leads and a ranked list of courses and certifications. Click a card to see its notes and the resume and cover letter sent.">
 <style>
 :root { color-scheme: light dark;
   --bg:#f4f6f8; --panel:#fff; --col:#eaeef2; --text:#1f2328; --muted:#59636e; --line:#d1d9e0; --accent:#0969da;
@@ -126,8 +127,7 @@ window.fetch = async (path, opt) => {
   return new Response(JSON.stringify(b ? { ok: true } : DEMO));
 };
 addEventListener("DOMContentLoaded", () => document.body.insertAdjacentHTML("afterbegin",
-  '<div style="background:#fff8c5;color:#3b2300;padding:6px 20px;font-size:13px">Demo with made-up sample data. ' +
-  'Get the real thing at <a href="https://github.com/despairr1/claude-job-hunt">github.com/despairr1/claude-job-hunt</a>.</div>'));
+  '<div style="background:#fff8c5;color:#3b2300;padding:6px 20px;font-size:13px">' + "Demo with made-up sample data. Get the real thing at <a href=\"https://github.com/despairr1/claude-job-hunt\">github.com/despairr1/claude-job-hunt<\/a>." + '</div>'));
 </script>
 <script>
 const TOKEN = "demo";

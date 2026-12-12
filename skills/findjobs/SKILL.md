@@ -29,7 +29,7 @@ Optional args after `/findjobs`: extra keywords, `remote`, `local`, `freelance`,
    - LinkedIn Jobs: only in Claude in Chrome if the user is signed in there; read the search results and job
      pages, click nothing but search, filters, pagination and job cards. Skip if not signed in.
    - Upwork connector: only when `freelance` is asked for or profile.md says the user wants gigs.
-   No connector available at all: say so and offer to connect one; don't scrape job boards.
+   No connector available at all: say so and run the /jobsetup steps for connectors; don't scrape job boards.
 2. **Queries.** Each target title in profile.md, plus the args. Two location passes: remote, and the user's city
    within ~50 miles. Posted in the last 14 days when the source can filter by date.
 3. **Filter out:**
